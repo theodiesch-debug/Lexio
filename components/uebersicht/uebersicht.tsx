@@ -57,23 +57,55 @@ export default function Uebersicht() {
   const [profil, setProfil] = useState<ProfilDaten | null>(null);
   const [tages, setTages] = useState<TagesXpTyp | null>(null);
   const [laden, setLaden] = useState(true);
+  /*
+   * Ein eigener Fehlerzustand fuer die Set-Liste. Vorher landete ein
+   * fehlgeschlagener Abruf nur in der verschwindenden Meldung, und darunter
+   * stand die Leer-Ansicht "Starte in unter 2 Minuten" – ein Netzfehler sah
+   * damit aus wie ein frisches Konto. Der Fehler braucht eine eigene Flaeche
+   * und einen Knopf, der ihn noch einmal versucht.
+   */
+  const [ladeFehler, setLadeFehler] = useState<string | null>(null);
+  const [ladeAnlass, setLadeAnlass] = useState(0);
   const [meldung, setMeldung] = useState<Meldung>(null);
   const [loescht, setLoescht] = useState<string | null>(null);
 
   const ladeSets = useCallback(async () => {
-    const daten = await holeJson<SetZeile[]>("/api/karteikarten", []);
-    setSets(Array.isArray(daten) ? daten : []);
+    try {
+      /*
+       * Bewusst ohne Ersatzwert: mit `[]` wuerde ein Serverfehler als leere
+       * Liste durchgehen, und die Uebersicht zeigte wieder das frische Konto
+       * statt des Fehlers. Ohne Ersatzwert wirft holeJson, und der catch
+       * setzt die Fehlerflaeche.
+       */
+      const daten = await holeJson<SetZeile[]>("/api/karteikarten");
+      setSets(Array.isArray(daten) ? daten : []);
+      setLadeFehler(null);
+    } catch (fehler) {
+      setLadeFehler(
+        fehler instanceof ApiFehler
+          ? fehler.message
+          : "Die Sets konnten nicht geladen werden. Bitte Verbindung prüfen.",
+      );
+    }
   }, []);
+
+  function erneutLaden() {
+    setLaden(true);
+    setLadeFehler(null);
+    setLadeAnlass((n) => n + 1);
+  }
 
   useEffect(() => {
     let abgebrochen = false;
 
-    // Sets und Profil parallel: die Begruessung braucht beides, und das
-    // Profil darf die Liste nicht aufhalten. Das Tagesziel ist Beiwerk: wenn
-    // die Route ausfaellt, bleibt die Uebersicht trotzdem benutzbar.
+    /*
+     * Nur die Set-Liste ist Pflicht. Profil und Tagesziel sind Beiwerk und
+     * bekommen ihren eigenen catch: faellt eine der beiden Routen aus, soll
+     * das nicht die gesamte Uebersicht samt Sets verhindern.
+     */
     Promise.all([
-      holeJson<SetZeile[]>("/api/karteikarten", []),
-      holeJson<ProfilDaten | null>("/api/profil", null),
+      holeJson<SetZeile[]>("/api/karteikarten"),
+      holeJson<ProfilDaten | null>("/api/profil", null).catch(() => null),
       holeJson<TagesXpTyp | null>("/api/tages-xp", null).catch(() => null),
     ])
       .then(([setDaten, profilDaten, tagesDaten]) => {
@@ -81,22 +113,21 @@ export default function Uebersicht() {
         setSets(Array.isArray(setDaten) ? setDaten : []);
         setProfil(profilDaten);
         setTages(tagesDaten);
+        setLadeFehler(null);
       })
       .catch((fehler) => {
         /*
-         * Die beiden Abrufe haben einen Ersatzwert, deshalb wird hier nur die
-         * 401 durchgereicht – und die behandelt holeJson selbst: der Browser
-         * wird zur Anmeldung geschickt, es gibt nichts anzuzeigen. Ohne dieses
-         * catch bliebe die Ablehnung als unbehandelte Promise im Log stehen.
+         * 401 behandelt holeJson selbst: der Browser wird zur Anmeldung
+         * geschickt, es gibt nichts anzuzeigen. Alles andere ist ein echter
+         * Ladefehler und bekommt die Fehlerflaeche mit Wiederholen-Knopf.
          */
         if (abgebrochen) return;
-        setMeldung({
-          text:
-            fehler instanceof ApiFehler
-              ? fehler.message
-              : "Übersicht konnte nicht geladen werden.",
-          fehler: true,
-        });
+        if (fehler instanceof ApiFehler && fehler.status === 401) return;
+        setLadeFehler(
+          fehler instanceof ApiFehler
+            ? fehler.message
+            : "Die Sets konnten nicht geladen werden. Bitte Verbindung prüfen.",
+        );
       })
       .finally(() => {
         if (!abgebrochen) setLaden(false);
@@ -105,7 +136,7 @@ export default function Uebersicht() {
     return () => {
       abgebrochen = true;
     };
-  }, []);
+  }, [ladeAnlass]);
 
   // Meldung verschwindet von selbst, sonst bleibt sie bis zum Neuladen stehen.
   useEffect(() => {
@@ -179,12 +210,16 @@ export default function Uebersicht() {
   const faelligGesamt = sets.reduce((sum, s) => sum + (s.kartenFaellig || 0), 0);
 
   // "Lerne heute 12 Wörter" oder "Alles gelernt" – die Zahl kommt aus den
-  // Daten, nicht aus dem Mockup.
-  const lernText = faelligGesamt
-    ? `Lerne heute ${faelligGesamt} ${faelligGesamt === 1 ? "Wort" : "Wörter"}.`
-    : naechstes
-      ? `Du bist auf dem neuesten Stand. ${naechstes.kartenGelernt} von ${naechstes.kartenGesamt} Karten gelernt.`
-      : "Starte mit deinem ersten Set – in unter 2 Minuten bist du in der ersten Lernrunde.";
+  // Daten, nicht aus dem Mockup. Bei einem Ladefehler darf hier nicht der
+  // Leer-Text stehen: "Starte mit deinem ersten Set" waere eine falsche
+  // Aussage ueber ein Konto, dessen Sets nur gerade nicht ankommen.
+  const lernText = ladeFehler
+    ? "Die Sets konnten gerade nicht geladen werden."
+    : faelligGesamt
+      ? `Lerne heute ${faelligGesamt} ${faelligGesamt === 1 ? "Wort" : "Wörter"}.`
+      : naechstes
+        ? `Du bist auf dem neuesten Stand. ${naechstes.kartenGelernt} von ${naechstes.kartenGesamt} Karten gelernt.`
+        : "Starte mit deinem ersten Set – in unter 2 Minuten bist du in der ersten Lernrunde.";
 
   // Der Quael-Einstieg erscheint nur, wenn es ueberhaupt Quael-Woerter gibt.
   // Fuehren soll das Set mit den meisten: dort gibt es am meisten zu holen.
@@ -264,7 +299,12 @@ export default function Uebersicht() {
           )}
         </div>
         <div className={styles.karteAktion}>
-          {naechstes ? (
+          {ladeFehler ? (
+            <button type="button" className={styles.knopf} onClick={erneutLaden}>
+              Erneut versuchen
+              <i className="fa-solid fa-rotate-right" aria-hidden="true" />
+            </button>
+          ) : naechstes ? (
             <button
               type="button"
               className={styles.knopf}
@@ -340,6 +380,7 @@ export default function Uebersicht() {
           aria-hidden="true"
         />
       ) : (
+        !ladeFehler &&
         quaelSet && (
           <section
             className={`${styles.banner} ${styles.bannerQuael} ${styles.rein}`}
@@ -410,7 +451,7 @@ export default function Uebersicht() {
         <div className={styles.abschnittKopf}>
           <h2 className={styles.abschnittTitel}>Deine Sprachen</h2>
           <span className={styles.abschnittHinweis}>
-            {laden ? "…" : `${sets.length} ${sets.length === 1 ? "Set" : "Sets"}`}
+            {laden ? "…" : ladeFehler ? "nicht verfügbar" : `${sets.length} ${sets.length === 1 ? "Set" : "Sets"}`}
           </span>
         </div>
 
@@ -419,6 +460,17 @@ export default function Uebersicht() {
             {Array.from({ length: 8 }).map((_, i) => (
               <div key={i} className={styles.skelett} />
             ))}
+          </div>
+        ) : ladeFehler ? (
+          <div className={styles.ladeFehler} role="alert">
+            <i className="fa-solid fa-triangle-exclamation" aria-hidden="true" />
+            <div className={styles.ladeFehlerText}>
+              <p className={styles.ladeFehlerTitel}>Sets konnten nicht geladen werden</p>
+              <p className={styles.ladeFehlerGrund}>{ladeFehler}</p>
+            </div>
+            <button type="button" className={styles.ladeFehlerKnopf} onClick={erneutLaden}>
+              Erneut versuchen
+            </button>
           </div>
         ) : sets.length === 0 ? (
           <div className={styles.leer}>

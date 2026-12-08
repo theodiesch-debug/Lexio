@@ -814,6 +814,85 @@
 .leerKarteTitel i { color: var(--gold-dark, var(--gold)); }
 .leerKarteText { font-size: 0.88rem; line-height: 1.45; color: var(--text-secondary); }
 
+/* Ladefehler der Set-Liste. Bewusst anders als die Leer-Ansicht: ein Netz-
+   oder Serverfehler ist kein frisches Konto, und er darf nicht so aussehen. */
+.ladeFehler {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+    padding: clamp(1.1rem, 2.5vw, 1.5rem);
+    border: 1px solid color-mix(in srgb, var(--terracotta) 34%, var(--line));
+    border-radius: calc(var(--radius) + 4px);
+    background: color-mix(in srgb, var(--terracotta) 7%, var(--bg-elevated));
+    color: var(--text-secondary);
+}
+
+.ladeFehler > i {
+    flex: 0 0 auto;
+    font-size: 1.25rem;
+    color: var(--terracotta);
+}
+
+.ladeFehlerText {
+    flex: 1 1 16rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+}
+
+.ladeFehlerTitel {
+    margin: 0;
+    font-family: var(--serif);
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.ladeFehlerGrund {
+    margin: 0;
+    font-size: 0.88rem;
+    line-height: 1.45;
+}
+
+.ladeFehlerKnopf {
+    flex: 0 0 auto;
+    appearance: none;
+    padding: 0.55rem 1.15rem;
+    border: 1px solid color-mix(in srgb, var(--gold) 42%, var(--line));
+    border-radius: 999px;
+    background: transparent;
+    color: var(--text-primary);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+    transition: border-color 150ms ease, background 150ms ease, transform 150ms ease;
+}
+
+.ladeFehlerKnopf:hover {
+    border-color: var(--gold);
+    background: color-mix(in srgb, var(--gold) 10%, transparent);
+}
+
+.ladeFehlerKnopf:active {
+    transform: translateY(1px);
+}
+
+.ladeFehlerKnopf:focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: 2px;
+}
+
+@media (max-width: 560px) {
+    .ladeFehler {
+        align-items: flex-start;
+    }
+
+    .ladeFehlerKnopf {
+        width: 100%;
+    }
+}
+
 /* ---------------------------------------------------------------- Hinweis */
 
 .meldung {
