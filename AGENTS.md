@@ -45,6 +45,9 @@ Beim Commit:
 Der Plan wird mitcommitted, wenn er sich ändert — die Phasenmarkierung ist
 der Fortschrittsnachweis.
 
+Die Abnahme vor jedem Push steht in `RELEASE.md` (Gates, Live-Smoke-Test,
+Prüfung nach dem Push). `npm run freigabe` ist der Pflichtteil davon.
+
 Der Plan enthält die Produktentscheidungen des Nutzers, die verifizierte
 Lage der Datenbank und die Phasen 0 bis 7 mit Abnahmekriterien. Er ist die
 verbindliche Referenz.
@@ -52,27 +55,44 @@ verbindliche Referenz.
 Nicht verwechseln: `OFFENE-PUNKTE.md` beschreibt den **Zustand des Codes**,
 `LEXIO-PLAN.md` beschreibt den **Umbauauftrag**.
 
-## „Überallhin?" — die Frage vor dem Push
+## Autonomer Lauf — pushen ohne Rückfrage
 
-**Ab 2026-10-18, vom Nutzer angeordnet: Ist eine Änderung vollständig und
-geprüft, fragt Kiro genau eine Frage: „Überallhin?"** Erst die Antwort
-entscheidet, was passiert. Diese Regel schlägt das automatische Pushen aus
-dem Abschnitt oben — auch dort, wo „setze das jetzt alles um" gesagt wurde.
+**Ab 2026-12-08, vom Nutzer angeordnet.** Die alte Regel „Überallhin?" gilt
+nicht mehr. Wer hier arbeitet — ob auf „weiter", „mach weiter", „arbeite die
+Phasen ab" oder durch die Automatik — **arbeitet mehrere Schritte
+hintereinander ab und pusht jeden geprüften Schritt selbst.**
 
-**Antwort „ja"** — in dieser Reihenfolge:
+Der Ablauf je Schritt:
 
-1. Committen mit ausdrücklichen Pfaden (wie oben) und auf `lexio-neu/main`
-   pushen. Das löst das Deployment der Web-App auf Vercel aus.
-2. Nach dem Push nachsehen, dass die Seite wirklich neu da ist — Statuscode
-   und Inhalt, nicht nur „Push war erfolgreich".
-3. **Die React-Native-APK nur dann neu bauen, wenn sich `lexio-app/` oder
-   eine geteilte Datei (etwa `lib/`) geändert hat.** Reine Web-Änderungen
-   unter `app/` landen nicht in der APK; ein Gradle-Build wäre dort
-   vergebene Arbeit. Bauvariante (JDK-, SDK-Pfade, Logpfad, `setsid
-   nohup`) steht in `LEXIO-PLAN.md`, Abschnitt zur App.
+1. Nächsten offenen Punkt wählen, der **keine Entscheidung** braucht
+   (Reihenfolge: `AUTOPILOT-STAND.md`, dann `LEXIO-PLAN.md`, dann
+   `OFFENE-PUNKTE.md`).
+2. Vollständig umsetzen, dann `npm run build`, `npm run lint`, `npm test`
+   und live im Browser prüfen (Desktop **und** 360 px).
+3. Committen mit ausdrücklichen Pfaden (wie oben), auf `lexio-neu/main`
+   pushen, danach in Vercel nachsehen, dass der neue Inhalt wirklich
+   ausgeliefert wird — Statuscode **und** Inhalt.
+4. `AUTOPILOT-STAND.md` fortschreiben (erledigt, nächster Punkt, offene
+   Entscheidungen) und diese Änderung mitcommitten.
+5. Direkt mit dem nächsten Punkt weitermachen.
 
-**Antwort „nein" oder „erst später"** — nichts passiert: nicht committen,
-nicht pushen, nicht bauen. Der Arbeitsbaum bleibt liegen, wie er ist.
+**Anhalten und genau eine Frage stellen** ist Pflicht, sobald:
+
+- ein Punkt eine Produkt-, Design- oder Technikentscheidung braucht,
+- Zugangsdaten, ein Gerät oder ein Konto fehlen,
+- eine Anforderung mehrdeutig ist,
+- etwas Zerstörendes (Löschen, Force-Push, Migration mit Datenverlust)
+  nötig wäre,
+- kein offener Punkt ohne Entscheidung mehr übrig ist.
+
+Nach dem Anhalten keine halben Änderungen liegen lassen: entweder fertig
+committen oder mit `git status` benennen, was offen bleibt.
+
+**Grenzen bleiben:** keine `git add -A`/`git add .`, kein Force-Push, keine
+Geheimnisse, `.env` bleibt draußen, keine fremden Arbeitsbaum-Änderungen
+mitnehmen. APK nur neu bauen, wenn `lexio-app/` oder eine geteilte Datei
+(etwa `lib/`) geändert wurde; reine Web-Änderungen unter `app/` brauchen
+keinen Gradle-Build. Bauvariante: `LEXIO-PLAN.md`, Abschnitt zur App.
 
 Diese Regel steht hier, weil Kiro sich zwischen Sitzungen nichts merkt.
 

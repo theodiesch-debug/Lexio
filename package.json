@@ -17,7 +17,8 @@
     "toter-code": "node scripts/toten-code.mjs",
     "wortlisten:importieren": "node scripts/wortlisten-importieren.mjs",
     "beispielsatz:korpus": "node scripts/beispielsatz-korpus.mjs",
-    "mails:setzen": "node scripts/mails-setzen.mjs"
+    "mails:setzen": "node scripts/mails-setzen.mjs",
+    "freigabe": "npm run lint && npm test && npm run build"
   },
   "dependencies": {
     "@fortawesome/fontawesome-free": "^7.3.1",
