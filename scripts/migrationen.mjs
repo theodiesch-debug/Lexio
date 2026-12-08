@@ -349,4 +349,22 @@ export const PRUEFUNGEN = [
              where schemaname='public' and indexname='karten_set_paar_idx'
           ) as da`,
   },
+  {
+    datei: "019-set-teilen.sql",
+    merkmal:
+      "share_token samt Index und Aktivierungsfunktion – ohne sie kann ein " +
+      "Set nicht geteilt werden und die öffentliche /teilen/[token]-Seite " +
+      "findet nie etwas",
+    sql: `select (
+            exists (select 1 from information_schema.columns
+                     where table_schema='public'
+                       and table_name='karteikarten_sets'
+                       and column_name='share_token')
+        and exists (select 1 from pg_indexes
+                     where schemaname='public'
+                       and indexname='karteikarten_sets_share_token_idx')
+        and exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+                     where n.nspname='public' and p.proname='set_teilen_aktivieren')
+          ) as da`,
+  },
 ];
