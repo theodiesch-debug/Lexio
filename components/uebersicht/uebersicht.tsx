@@ -6,6 +6,7 @@ import { farbeVonSprache, nameVonSprache, type SpracheInfo } from "@/lib/sprache
 import { holeJson, ApiFehler } from "@/lib/api-client";
 import { xpFormatieren } from "@/lib/profil";
 import type { ProfilDaten } from "@/components/navbar/profil-karte";
+import type { TagesXpTyp } from "@/lib/types";
 import { IconFlamme, IconLoeschen } from "@/components/icone";
 import styles from "./uebersicht.module.css";
 
@@ -54,6 +55,7 @@ export default function Uebersicht() {
 
   const [sets, setSets] = useState<SetZeile[]>([]);
   const [profil, setProfil] = useState<ProfilDaten | null>(null);
+  const [tages, setTages] = useState<TagesXpTyp | null>(null);
   const [laden, setLaden] = useState(true);
   const [meldung, setMeldung] = useState<Meldung>(null);
   const [loescht, setLoescht] = useState<string | null>(null);
@@ -67,15 +69,18 @@ export default function Uebersicht() {
     let abgebrochen = false;
 
     // Sets und Profil parallel: die Begruessung braucht beides, und das
-    // Profil darf die Liste nicht aufhalten.
+    // Profil darf die Liste nicht aufhalten. Das Tagesziel ist Beiwerk: wenn
+    // die Route ausfaellt, bleibt die Uebersicht trotzdem benutzbar.
     Promise.all([
       holeJson<SetZeile[]>("/api/karteikarten", []),
       holeJson<ProfilDaten | null>("/api/profil", null),
+      holeJson<TagesXpTyp | null>("/api/tages-xp", null).catch(() => null),
     ])
-      .then(([setDaten, profilDaten]) => {
+      .then(([setDaten, profilDaten, tagesDaten]) => {
         if (abgebrochen) return;
         setSets(Array.isArray(setDaten) ? setDaten : []);
         setProfil(profilDaten);
+        setTages(tagesDaten);
       })
       .catch((fehler) => {
         /*
@@ -188,6 +193,16 @@ export default function Uebersicht() {
     .filter((s) => (s.quaelAnzahl ?? 0) > 0)
     .sort((a, b) => (b.quaelAnzahl ?? 0) - (a.quaelAnzahl ?? 0))[0];
 
+  /*
+   * Tagesziel: dieselbe Zahl, die auch die Statistikseite zeigt. Auf der
+   * Uebersicht ist sie der Grund, heute ueberhaupt anzufangen – dort steht
+   * sie deshalb direkt neben "Weiter lernen", nicht zwei Klicks entfernt.
+   */
+  const tagesZiel = tages && tages.ziel > 0 ? tages.ziel : 0;
+  const tagesErreicht = tages?.erreicht ?? 0;
+  const tagesProzent = tagesZiel > 0 ? Math.min(100, Math.round((tagesErreicht / tagesZiel) * 100)) : 0;
+  const tagesFertig = tagesZiel > 0 && tagesErreicht >= tagesZiel;
+
   return (
     <div className={styles.seite}>
       {/*
@@ -269,6 +284,42 @@ export default function Uebersicht() {
             </button>
           )}
         </div>
+
+        {laden ? (
+          <div className={styles.tagesziel} aria-hidden="true">
+            <div className={`${styles.tageszielBalken} ${styles.tageszielSkelett}`} />
+          </div>
+        ) : tagesZiel > 0 ? (
+          <div
+            className={styles.tagesziel}
+            role="group"
+            aria-label={`Tagesziel: ${tagesErreicht} von ${tagesZiel} XP`}
+          >
+            <div className={styles.tageszielKopf}>
+              <span className={styles.tageszielLabel}>
+                {tagesFertig ? "Tagesziel erreicht" : "Tagesziel"}
+              </span>
+              <span className={styles.tageszielZahl}>
+                {Math.min(tagesErreicht, tagesZiel)} / {tagesZiel} XP
+              </span>
+            </div>
+            <div
+              className={styles.tageszielBalken}
+              role="progressbar"
+              aria-valuemin={0}
+              aria-valuemax={tagesZiel}
+              aria-valuenow={Math.min(tagesErreicht, tagesZiel)}
+              aria-valuetext={`${Math.min(tagesErreicht, tagesZiel)} von ${tagesZiel} XP`}
+            >
+              <span className={styles.tageszielFuellung} style={{ width: `${tagesProzent}%` }} />
+            </div>
+            {tagesFertig && (
+              <p className={styles.tageszielFertig}>
+                <i className="fa-solid fa-circle-check" aria-hidden="true" /> Für heute geschafft – alles Weitere ist Bonus.
+              </p>
+            )}
+          </div>
+        ) : null}
       </section>
 
       {/*
