@@ -1344,7 +1344,16 @@ if (karten.length === 0) {
                                             <span className={styles.karteProblemskarte}>
                                                 Problemskarte
                                             </span>
-                                        ) : quaelModus ? (
+                                        ) : quaelModus || (karte.fehler ?? 0) >= 1 ? (
+                                            /*
+                                             * Auch in einer normalen Runde:
+                                             * steht die Karte im Minus, ist
+                                             * sie ein Quäl-Wort. Ohne die
+                                             * Marke sah man den Unterschied
+                                             * erst, wenn die Runde vorbei
+                                             * war – und dann ohne Bezug zur
+                                             * Karte.
+                                             */
                                             <span className={styles.karteProblemskarte}>
                                                 Quäl-Wort
                                             </span>

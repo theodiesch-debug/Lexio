@@ -146,6 +146,30 @@
     font-size: 0.95em;
 }
 
+/* Marke an der Zeile: dieses Wort steht gerade im Minus. Bewusst 0.875rem
+   (14 px) – kleinere Schrift meldet der Responsive-Audit, und die Marke ist
+   kein Beiwerk, das man weglesen darf. */
+.quaelMarke {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    vertical-align: 0.14em;
+    margin-left: 0.45rem;
+    padding: 0.08rem 0.5rem;
+    border: 1px solid color-mix(in srgb, var(--terracotta) 32%, transparent);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--terracotta) 12%, transparent);
+    color: var(--terracotta);
+    font-size: 0.875rem;
+    font-weight: 700;
+    line-height: 1.5;
+    white-space: nowrap;
+}
+
+.quaelMarke i {
+    font-size: 0.85em;
+}
+
 .vokabelAntwort {
     margin: 0;
     font-size: 0.9rem;

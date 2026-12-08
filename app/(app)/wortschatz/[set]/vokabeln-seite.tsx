@@ -1011,6 +1011,20 @@ function VokabelZeile({
         )}
 
         {/*
+         * Sichtbar machen, welche Wörter gerade im Minus stehen. Der Knopf
+         * über der Liste nennt nur die Zahl; ohne Marke an der Zeile muss man
+         * raten, welche gemeint sind.
+         */}
+        {(karte.fehler ?? 0) >= 1 && (
+          <span
+            className={styles.quaelMarke}
+            title="Quäl-Wort: zuletzt mindestens einmal nicht gewusst"
+          >
+            <IconFlamme aria-hidden="true" /> Quäl-Wort
+          </span>
+        )}
+
+        {/*
          * Die Aktionen stehen unter dem Begriff, nicht ueber der Zeile.
          *
          * Ueber der Zeile waeren sie beim Nachschlagen im Weg und wuerden den
