@@ -1333,3 +1333,25 @@ Konsolenfehler. Wegwerf-Konto danach gelöscht.
 
 **Stand danach:** Web **268 Tests**, Lint 0 Errors (9 vorbestehende
 Warnungen in `legacy/`), `next build` ok, `toten-code` ohne Befund.
+
+## Nachtrag 2026-12-08 — die dritte Aufforderung: 12,48 px auf /anmelden behoben
+
+Der Audit-Befund vom 2026-10-07 und 2026-10-18 ist erledigt. `.trennerText`
+(„oder mit E-Mail") stand auf `0.78rem` = 12,48 px, gemessen bei 360, 414,
+768 und 1280 px. Jetzt `0.875rem` = 14 px; der Messlauf findet auf
+`/anmelden` keine Schrift unter 14 px mehr.
+
+**Dazu ein zweiter Befund, der beim Nachmessen auffiel:** die zwei Links im
+Fuss der Startseite („Quellen der Wortlisten", „Anmelden") waren 20 px hoch
+und damit als Klickziel unter 44 px. Der Audit hat sie bisher nicht gemeldet,
+weil `.fuss a` erst mit dem Quellenseiten-Pass dazukam und der letzte grüne
+Lauf davor lag. Fuss-Links sind jetzt `inline-flex`, `min-height: 44px`;
+gemessen 44 px bei 360, 414 und 1280 px, weiterhin ohne Querscroll.
+
+**Und ein dritter, 1 px breit:** die 404-Karte (`.not-found-card`) war mit
+`width: min(560px, 100%)` im `content-box` 362 px breit und erzeugte auf
+360 px einen waagerechten Bildlauf von genau 1 px. `box-sizing: border-box`
+behebt es; 360/414/768/1280 px jetzt mit `scrollWidth - clientWidth = 0`,
+auch auf einer absichtlich falschen Adresse.
+
+**Stand danach:** Lint 0 Errors, `npm test` 294 grün, `next build` ok.

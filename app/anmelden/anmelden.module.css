@@ -345,7 +345,10 @@
 }
 
 .trennerText {
-    font-size: 0.78rem;
+    /* 0.875rem = 14 px. Vorher standen hier 0.78rem (12,48 px); der
+       Responsive-Audit meldet jede Schrift unter 14 px, und der Trenner ist
+       ein Hinweis, den man lesen soll, kein Beiwerk. */
+    font-size: 0.875rem;
     color: var(--text-muted);
     white-space: nowrap;
 }

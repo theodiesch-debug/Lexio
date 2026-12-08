@@ -305,6 +305,15 @@
 .fuss a {
   color: var(--text-secondary);
   text-decoration: none;
+  /* Der Fuss ist der einzige Ort, an dem die Quellen ohne Konto erreichbar
+     sind. Ein 20 px hoher Textlink ist mit dem Finger kaum zu treffen;
+     senkrechtes Padding plus Mindesthoehe macht daraus ein 44-px-Ziel, ohne
+     dass der Link wie ein Knopf aussieht. */
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 0.25rem;
+  margin-inline: -0.25rem;
 }
 
 .fuss a:hover {
