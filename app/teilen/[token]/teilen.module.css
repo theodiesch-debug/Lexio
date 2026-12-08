@@ -2,30 +2,276 @@
   min-height: 100dvh;
   display: grid;
   place-items: center;
-  padding: 24px;
-  background: var(--bg, #f7f4ee);
+  padding: clamp(16px, 4vw, 48px);
+  background:
+    radial-gradient(circle at 15% 0%, color-mix(in srgb, var(--gold) 12%, transparent) 0%, transparent 45%),
+    var(--background, #f7f4ee);
   color: var(--text-primary, #17232b);
 }
+
 .karte {
   width: min(760px, 100%);
   background: var(--bg-elevated, #fff);
-  border: 1px solid var(--line, rgba(23,35,43,.12));
+  border: 1px solid var(--line, rgba(23, 35, 43, 0.12));
   border-radius: 24px;
   padding: clamp(20px, 4vw, 40px);
-  box-shadow: 0 18px 50px rgba(23,35,43,.06);
+  box-shadow: var(--shadow-card, 0 18px 50px rgba(23, 35, 43, 0.06));
 }
-.marke { margin: 0 0 12px; font-weight: 700; letter-spacing: .04em; color: var(--text-muted, #5d6b75); }
-.badge { display: inline-block; margin: 0 0 10px; padding: 4px 10px; border-radius: 999px; background: rgba(23,35,43,.06); font-size: .82rem; font-weight: 600; }
-.titel { margin: 0; font-family: var(--serif, Georgia, serif); font-size: clamp(2rem, 5vw, 3.4rem); line-height: 1.05; }
-.text { margin: 12px 0 0; color: var(--text-secondary, #3f4d57); font-size: 1rem; }
-.aktionen { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
-.knopf, .knopfLeise { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; border-radius: 12px; text-decoration: none; font-weight: 600; }
-.knopf { background: #17232b; color: #fff; }
-.knopfLeise { border: 1px solid var(--line, rgba(23,35,43,.16)); color: inherit; background: transparent; }
-.vorschau { margin-top: 28px; padding-top: 24px; border-top: 1px solid var(--line, rgba(23,35,43,.12)); }
-.vorschauTitel { margin: 0 0 14px; font-size: 1rem; }
-.liste { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
-.eintrag { display: grid; gap: 2px; padding: 12px 14px; border-radius: 14px; background: rgba(23,35,43,.04); }
-.frage { font-weight: 600; }
-.antwort { color: var(--text-secondary, #3f4d57); }
-.mehr { margin: 14px 0 0; color: var(--text-muted, #5d6b75); font-size: .92rem; }
+
+.kopf {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.marke {
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: var(--text-muted, #5d6b75);
+  text-decoration: none;
+}
+
+.marke:hover {
+  color: var(--text-primary, #17232b);
+}
+
+.badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--gold) 16%, transparent);
+  color: var(--gold-dark, #8a6420);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.titel {
+  margin: 0;
+  font-family: var(--serif, Georgia, serif);
+  font-size: clamp(2rem, 5vw, 3.4rem);
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 12px 0 0;
+  color: var(--text-secondary, #3f4d57);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.metaPunkt {
+  color: var(--text-muted, #5d6b75);
+}
+
+.text {
+  margin: 16px 0 0;
+  color: var(--text-secondary, #3f4d57);
+  font-size: 1rem;
+  line-height: 1.6;
+  max-width: 58ch;
+}
+
+.aktionen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.knopf,
+.knopfLeise {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: 0 20px;
+  border-radius: 999px;
+  border: none;
+  text-decoration: none;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+.knopf {
+  background: var(--text-primary, #17232b);
+  color: var(--bg-elevated, #fff);
+}
+
+.knopf:hover {
+  filter: brightness(1.08);
+}
+
+.knopfLeise {
+  border: 1px solid var(--line, rgba(23, 35, 43, 0.16));
+  color: var(--text-primary, #17232b);
+  background: transparent;
+}
+
+.knopfLeise:hover {
+  background: var(--bg-elevated-2, rgba(23, 35, 43, 0.05));
+}
+
+.klein {
+  margin: 12px 0 0;
+  color: var(--text-muted, #5d6b75);
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.vorschau {
+  margin-top: 28px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line, rgba(23, 35, 43, 0.12));
+}
+
+.vorschauKopf {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.vorschauTitel {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.vorschauZaehler {
+  color: var(--text-muted, #5d6b75);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.liste {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.eintrag {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--bg-elevated-2, rgba(23, 35, 43, 0.04));
+  border: 1px solid transparent;
+}
+
+.eintrag:hover {
+  border-color: color-mix(in srgb, var(--gold) 35%, var(--line, transparent));
+}
+
+.frage {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.pfeil {
+  color: var(--gold-dark, #8a6420);
+  font-weight: 700;
+}
+
+.antwort {
+  color: var(--text-secondary, #3f4d57);
+  overflow-wrap: anywhere;
+}
+
+.mehr {
+  margin: 14px 0 0;
+  color: var(--text-muted, #5d6b75);
+  font-size: 0.92rem;
+}
+
+.fuss {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-top: 28px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line, rgba(23, 35, 43, 0.12));
+}
+
+.fussText {
+  margin: 0;
+  color: var(--text-secondary, #3f4d57);
+  font-weight: 600;
+}
+
+.kopierenKarte {
+  width: min(560px, 100%);
+}
+
+.ladeKreis {
+  width: 34px;
+  height: 34px;
+  margin-bottom: 18px;
+  border-radius: 50%;
+  border: 3px solid color-mix(in srgb, var(--gold) 25%, transparent);
+  border-top-color: var(--gold-dark, #8a6420);
+  animation: teilen-dreht 800ms linear infinite;
+}
+
+@keyframes teilen-dreht {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ladeKreis {
+    animation: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .karte {
+    border-radius: 18px;
+  }
+
+  .aktionen,
+  .fuss {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .aktionen .knopf,
+  .aktionen .knopfLeise,
+  .fuss .knopf {
+    width: 100%;
+  }
+
+  .eintrag {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+
+  .pfeil {
+    display: none;
+  }
+
+  .antwort {
+    font-size: 0.95rem;
+  }
+
+  .antwort::before {
+    content: "→ ";
+    color: var(--gold-dark, #8a6420);
+  }
+}

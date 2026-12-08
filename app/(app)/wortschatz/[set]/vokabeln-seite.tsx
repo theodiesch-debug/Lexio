@@ -124,6 +124,15 @@ export default function VokabelnSeite({ setSlug }: { setSlug: string }) {
   const [teilenFehler, setTeilenFehler] = useState<string | null>(null);
   const [teilenHinweis, setTeilenHinweis] = useState<string | null>(null);
   const [teilen, setTeilen] = useState<{ aktiv: boolean; token: string | null } | null>(null);
+  const [teilenKopiert, setTeilenKopiert] = useState(false);
+  /*
+   * Die Origin beim ersten Rendern lesen. Der Server hat kein `window` und
+   * liefert einen leeren Wert; sichtbar wird das Feld erst, wenn der Nutzer
+   * das Panel öffnet – also lange nach der Hydration.
+   */
+  const [teilenBasis] = useState(() => (typeof window === "undefined" ? "" : window.location.origin));
+  const teilenLinkFeld = useRef<HTMLInputElement | null>(null);
+  const teilenKopiertTimer = useRef<number | null>(null);
 
   /*
    * Herunterladen über die Route, nicht aus den bereits geladenen Karten.
@@ -246,6 +255,7 @@ export default function VokabelnSeite({ setSlug }: { setSlug: string }) {
         { method: "POST" },
       );
       setTeilen(antwort.teilen);
+      setTeilenHinweis("Teilen ist aktiv. Der Link steht ab jetzt bereit.");
     } catch (e) {
       setTeilenFehler(e instanceof Error ? e.message : "Set konnte nicht geteilt werden.");
     } finally {
@@ -260,6 +270,12 @@ export default function VokabelnSeite({ setSlug }: { setSlug: string }) {
     try {
       await holeJson(`/api/sets/${encodeURIComponent(setSlug)}/teilen`, undefined, { method: "DELETE" });
       setTeilen({ aktiv: false, token: null });
+      setTeilenKopiert(false);
+      if (teilenKopiertTimer.current) {
+        window.clearTimeout(teilenKopiertTimer.current);
+        teilenKopiertTimer.current = null;
+      }
+      setTeilenHinweis("Teilen ist deaktiviert. Der Link ist nicht mehr erreichbar.");
     } catch (e) {
       setTeilenFehler(e instanceof Error ? e.message : "Teilen konnte nicht deaktiviert werden.");
     } finally {
@@ -272,9 +288,18 @@ export default function VokabelnSeite({ setSlug }: { setSlug: string }) {
     const url = `${window.location.origin}/teilen/${teilen.token}`;
     try {
       await navigator.clipboard.writeText(url);
-      setTeilenHinweis("Link kopiert.");
+      setTeilenKopiert(true);
+      setTeilenHinweis("Link kopiert – jetzt in Nachricht oder E-Mail einfügen.");
+      if (teilenKopiertTimer.current) window.clearTimeout(teilenKopiertTimer.current);
+      teilenKopiertTimer.current = window.setTimeout(() => {
+        setTeilenKopiert(false);
+        setTeilenHinweis(null);
+      }, 3200);
     } catch {
-      setTeilenHinweis(url);
+      // Ohne Clipboard-Erlaubnis bleibt der markierte Link der Ausweg.
+      teilenLinkFeld.current?.focus();
+      teilenLinkFeld.current?.select();
+      setTeilenHinweis("Automatisches Kopieren ist gesperrt. Der Link ist markiert – bitte mit Strg+C kopieren.");
     }
   }
 
@@ -712,33 +737,66 @@ export default function VokabelnSeite({ setSlug }: { setSlug: string }) {
 
           {teilenOffen && daten?.set.eigen && (
             <div id="set-teilen-panel" className={styles.podcastPanelInline}>
-              <div className={styles.podcastPanel}>
-                <p className={styles.podcastHinweis}>
-                  Teilen erstellt einen öffentlichen Read-only-Link. Andere sehen das Set und können es nach Anmeldung in ihr Konto kopieren. Du kannst das Teilen jederzeit deaktivieren.
-                </p>
-                {teilenLaedt ? <p className={styles.podcastHinweis}>Status wird geladen…</p> : null}
-                {!teilenLaedt && !teilen?.aktiv && (
-                  <div className={styles.podcastAktionen}>
-                    <button type="button" className={styles.podcastHauptKnopf} onClick={() => void aktiviereTeilen()} disabled={teilenArbeitet}>
-                      {teilenArbeitet ? "Link wird erstellt…" : "Teilen aktivieren"}
-                    </button>
-                  </div>
+              <div className={styles.teilenPanel}>
+                {teilenLaedt && <p className={styles.podcastHinweis}>Status wird geladen…</p>}
+
+                {!teilenLaedt && teilen && (
+                  <p className={styles.teilenStatus}>
+                    <span className={teilen.aktiv ? styles.teilenPunktAktiv : styles.teilenPunkt} aria-hidden="true" />
+                    {teilen.aktiv ? "Teilen ist aktiv" : "Teilen ist ausgeschaltet"}
+                  </p>
                 )}
-                {!teilenLaedt && teilen?.aktiv && teilen.token && (
+
+                {!teilenLaedt && !teilen?.aktiv && (
                   <>
-                    <label className={styles.podcastFeld}>
-                      <span className={styles.feldName}>Öffentlicher Link</span>
-                      <input className={styles.feld} readOnly value={`${typeof window !== "undefined" ? window.location.origin : ""}/teilen/${teilen.token}`} />
-                    </label>
+                    <p className={styles.podcastHinweis}>
+                      Der Link ist öffentlich und schreibgeschützt: Andere sehen dieses Set und können es nach einer Anmeldung in ihr eigenes Konto kopieren. Deine anderen Sets und dein Konto bleiben privat.
+                    </p>
                     <div className={styles.podcastAktionen}>
-                      <button type="button" className={styles.podcastHauptKnopf} onClick={() => void kopiereTeilenLink()}>Link kopieren</button>
-                      <button type="button" className={styles.knopfLeise} onClick={() => void deaktiviereTeilen()} disabled={teilenArbeitet}>
-                        {teilenArbeitet ? "Deaktiviere…" : "Teilen deaktivieren"}
+                      <button type="button" className={styles.podcastHauptKnopf} onClick={() => void aktiviereTeilen()} disabled={teilenArbeitet}>
+                        {teilenArbeitet ? "Link wird erstellt…" : "Teilen aktivieren"}
                       </button>
                     </div>
                   </>
                 )}
-                {teilenHinweis && <p className={styles.podcastHinweis} role="status">{teilenHinweis}</p>}
+
+                {!teilenLaedt && teilen?.aktiv && teilen.token && (
+                  <>
+                    <p className={styles.podcastHinweis}>
+                      Jeder mit diesem Link kann das Set ansehen. Zum Lernen wird es in ein eigenes Konto kopiert – Änderungen dort bleiben getrennt von deinem Set.
+                    </p>
+                    <div className={styles.teilenLinkZeile}>
+                      <input
+                        ref={teilenLinkFeld}
+                        className={`${styles.feld} ${styles.teilenLinkFeld}`}
+                        readOnly
+                        value={`${teilenBasis}/teilen/${teilen.token}`}
+                        onFocus={(e) => e.currentTarget.select()}
+                        aria-label="Öffentlicher Link zum Set"
+                      />
+                      <button
+                        type="button"
+                        className={`${styles.podcastHauptKnopf} ${teilenKopiert ? styles.teilenKopiert : ""}`}
+                        onClick={() => void kopiereTeilenLink()}
+                      >
+                        {teilenKopiert ? "Kopiert ✓" : "Link kopieren"}
+                      </button>
+                    </div>
+                    <div className={styles.podcastAktionen}>
+                      <a className={styles.knopfLeise} href={`/teilen/${teilen.token}`} target="_blank" rel="noreferrer">
+                        Vorschau öffnen
+                      </a>
+                      <button type="button" className={styles.knopfLeise} onClick={() => void deaktiviereTeilen()} disabled={teilenArbeitet}>
+                        {teilenArbeitet ? "Deaktiviere…" : "Teilen deaktivieren"}
+                      </button>
+                    </div>
+                    <p className={styles.teilenKlein}>
+                      Beim Deaktivieren wird der Link ungültig. Sets, die andere bereits kopiert haben, bleiben erhalten.
+                    </p>
+                  </>
+                )}
+
+                {teilenHinweis && <p className={styles.teilenHinweis} role="status">{teilenHinweis}</p>}
                 {teilenFehler && <p className={styles.exportFehler} role="status">{teilenFehler}</p>}
               </div>
             </div>
