@@ -12,8 +12,8 @@ steht, ist verloren.
 - **Phase 2** aus dem Plan (Inhalt und Import) ist abgeschlossen. Phase 3,
   4, 5, 6 ebenfalls. Phase 7 ist nachrangig.
 - **Phase 7** (App): software-seitig abgeschlossen; auf Wunsch des Nutzers
-  vom 2026-12-10 wird sie weitergebaut. Erster Schritt: B5-Marke
-  („Quäl-Wort") auf der Lernkarte der App.
+  vom 2026-12-10 wird sie weitergebaut. Erledigt: B5-Marke
+  („Quäl-Wort") auf der Lernkarte, Set teilen im Set-Dialog.
 - `LEXIO-PLAN.md` und `OFFENE-PUNKTE.md` enthalten keinen offenen Punkt
   mehr, der ohne Entscheidung machbar wäre. Was bleibt, ist extern
   blockiert (SMTP/OAuth, `NEXT_PUBLIC_SITE_URL`, `USP_ZUGANG`).
@@ -26,11 +26,13 @@ gewählt.
 
 Nächste App-Lücken gegenüber dem Web (Auswahl ist eine Produktentscheidung):
 
-1. **Export** in der App (Web: CSV/TSV über `lib/export.ts`). Braucht
-   Datei-/Teilen-Modul, also eine neue Abhängigkeit.
-2. **Podcast-Skript** in der App (Web: `/api/podcast/skript`).
-3. **Set teilen** in der App (Web: Freigabelink).
-4. **Geräteabnahme** weiter offen: kein `adb`-Gerät, kein Apple-Konto.
+1. **Podcast-Skript** in der App (Web: `/api/podcast/skript`). Ohne neue
+   Abhängigkeit machbar – der Endpunkt liefert JSON, das die App anzeigen
+   kann.
+2. **Export** in der App (Web: CSV/TSV über `lib/export.ts`). Braucht
+   Datei-/Teilen-Modul, also eine neue Abhängigkeit (`expo-file-system` /
+   `expo-sharing`) – Entscheidung nötig.
+3. **Geräteabnahme** weiter offen: kein `adb`-Gerät, kein Apple-Konto.
 
 ## Wartet auf eine Entscheidung des Nutzers
 
@@ -44,6 +46,16 @@ Nächste App-Lücken gegenüber dem Web (Auswahl ist eine Produktentscheidung):
 
 ## Zuletzt erledigt
 
+- 2026-12-10 — **Phase 7: Set teilen in der App.** Der Set-Dialog hat
+  „Teilen“ als vierte Aktion (nur bei eigenen Sets): Status laden, Link
+  anlegen, Link teilen (System-Teilen, im Browser Zwischenablage), Link
+  wieder deaktivieren. Der Link steht als markierbarer Text im Dialog –
+  die Rückfallebene, die nie scheitert. Regel für den Link in
+  `lexio-app/src/lib/teilen.ts`, drei Tests. Geprüft: App-Gates (`tsc`,
+  `expo lint`, 42/0 Tests), API-Weg mit Bearer-Token (GET/POST/DELETE,
+  öffentliche Seite zeigt das Set, nach Deaktivierung nicht mehr), Dialog
+  bei 360 px und 1280 px ohne Überlauf, Panel-Zustand nach Wiederöffnen
+  korrekt. Geräteabnahme weiter ohne Hardware offen.
 - 2026-12-10 — **Phase 7: Quäl-Wort-Marke in der App.** Die Lernkarte
   zeigt jetzt wie im Web „Quäl-Wort“, sobald die Karte im Minus steht;
   „Problemskarte“ (leech) bleibt die schärfere Marke. Regel in

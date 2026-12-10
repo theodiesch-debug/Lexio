@@ -19,7 +19,16 @@ import { nameVonSprache, type Sprache, type SpracheInfo } from "@lexio/sprachen"
 import { kopieName } from "@lexio/kopie-name";
 import { router } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import {
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  Share,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 
 import { Feld } from "@/components/feld";
 import { Karte } from "@/components/karte";
@@ -31,6 +40,8 @@ import { useDesign } from "@/design/theme";
 import { ABSTAND, MASS, RADIUS } from "@/design/tokens";
 import { holeJson } from "@/lib/api";
 import { listeAusCache, listeCachen } from "@/lib/offline";
+import { teilenLink } from "@/lib/teilen";
+import { apiBasisUrl } from "@/lib/umgebung";
 
 type SetZeile = {
   id: string;
@@ -48,6 +59,13 @@ type SetZeile = {
 };
 
 type SprachStat = { code: string | null; xp: number };
+
+/** Antwort von `/api/sets/[slug]/teilen` – GET und POST liefern dieselbe Form. */
+type TeilenStand = {
+  aktiv: boolean;
+  token: string | null;
+  geteiltAm: string | null;
+};
 
 /** "vor 3 Tagen" statt "2026-09-23" – der Abstand ist die interessantere Zahl. */
 function zeitHer(text: string | null): string {
@@ -347,7 +365,7 @@ function Zahl({ label, wert, gold }: { label: string; wert: string; gold?: boole
   );
 }
 
-type Ansicht = "start" | "bearbeiten" | "loeschen" | "duplizieren";
+type Ansicht = "start" | "bearbeiten" | "loeschen" | "duplizieren" | "teilen";
 
 function SetDialog({
   set,
@@ -371,7 +389,46 @@ function SetDialog({
   const [fehler, setFehler] = useState<string | null>(null);
   const [arbeitet, setArbeitet] = useState(false);
 
+  /*
+   * Teilen: derselbe Endpunkt wie im Web (`/api/sets/[slug]/teilen`, GET,
+   * POST, DELETE). Im Web sitzt das Panel auf der Vokabelseite des Sets; in
+   * der App ist der Dialog die Stelle, an der ein Set seine Aktionen traegt.
+   */
+  const [teilen, setTeilen] = useState<TeilenStand | null>(null);
+  const [teilenLaedt, setTeilenLaedt] = useState(false);
+  const [teilenArbeitet, setTeilenArbeitet] = useState(false);
+  const [teilenFehler, setTeilenFehler] = useState<string | null>(null);
+  const [teilenHinweis, setTeilenHinweis] = useState<string | null>(null);
+
   const brauchtSprachListe = eigen && ansicht === "bearbeiten";
+
+  useEffect(() => {
+    if (ansicht !== "teilen") return;
+    let abgebrochen = false;
+    void (async () => {
+      setTeilenLaedt(true);
+      setTeilenFehler(null);
+      try {
+        // Der Name des Sets wird nicht mitgeschickt – die Route kennt ihn
+        // ueber den Slug. `id` ist im Listen-Endpunkt bereits der Slug.
+        const antwort = await holeJson<{ teilen: TeilenStand }>(
+          `/api/sets/${encodeURIComponent(set.id)}/teilen`,
+        );
+        if (!abgebrochen) setTeilen(antwort.teilen);
+      } catch (f) {
+        if (!abgebrochen) {
+          setTeilenFehler(
+            f instanceof Error ? f.message : "Der Teilen-Status konnte nicht geladen werden.",
+          );
+        }
+      } finally {
+        if (!abgebrochen) setTeilenLaedt(false);
+      }
+    })();
+    return () => {
+      abgebrochen = true;
+    };
+  }, [ansicht, set.id]);
 
   useEffect(() => {
     if (!brauchtSprachListe) return;
@@ -447,6 +504,80 @@ function SetDialog({
     }
   }
 
+  const link = teilen?.token ? teilenLink(apiBasisUrl(), teilen.token) : null;
+
+  async function teilenAktivieren() {
+    setTeilenArbeitet(true);
+    setTeilenFehler(null);
+    setTeilenHinweis(null);
+    try {
+      const antwort = await holeJson<{ teilen: TeilenStand }>(
+        `/api/sets/${encodeURIComponent(set.id)}/teilen`,
+        undefined,
+        { method: "POST" },
+      );
+      setTeilen(antwort.teilen);
+      setTeilenHinweis("Teilen ist aktiv. Jeder mit dem Link kann das Set ansehen.");
+    } catch (f) {
+      setTeilenFehler(
+        f instanceof Error ? f.message : "Teilen konnte nicht aktiviert werden.",
+      );
+    } finally {
+      setTeilenArbeitet(false);
+    }
+  }
+
+  async function teilenDeaktivieren() {
+    setTeilenArbeitet(true);
+    setTeilenFehler(null);
+    setTeilenHinweis(null);
+    try {
+      const antwort = await holeJson<{ teilen: TeilenStand }>(
+        `/api/sets/${encodeURIComponent(set.id)}/teilen`,
+        undefined,
+        { method: "DELETE" },
+      );
+      setTeilen(antwort.teilen);
+      setTeilenHinweis("Teilen ist deaktiviert. Der Link ist nicht mehr erreichbar.");
+    } catch (f) {
+      setTeilenFehler(
+        f instanceof Error ? f.message : "Teilen konnte nicht deaktiviert werden.",
+      );
+    } finally {
+      setTeilenArbeitet(false);
+    }
+  }
+
+  async function teileLink() {
+    if (!link) return;
+    setTeilenHinweis(null);
+    /*
+     * Zuerst das System-Teilen: auf dem Telefon ist das der Weg, den Leute
+     * erwarten (Nachricht, Mail, Messenger). Im Browser gibt es
+     * `navigator.share` nicht ueberall; dann bleibt die Zwischenablage.
+     * Klappt beides nicht, steht der Link als markierbarer Text im Dialog –
+     * diese Rueckfallebene kostet nichts und ist die einzige, die nie
+     * scheitert.
+     */
+    try {
+      await Share.share({ message: link, url: link });
+      setTeilenHinweis("Link geteilt.");
+      return;
+    } catch {
+      // Kein System-Teilen: weiter mit der Zwischenablage.
+    }
+    if (Platform.OS === "web" && typeof navigator !== "undefined" && navigator.clipboard) {
+      try {
+        await navigator.clipboard.writeText(link);
+        setTeilenHinweis("Link kopiert – jetzt in Nachricht oder E-Mail einfügen.");
+        return;
+      } catch {
+        // Auch das kann der Browser verweigern (keine Berechtigung).
+      }
+    }
+    setTeilenHinweis("Der Link steht oben – markiere ihn und kopiere ihn von Hand.");
+  }
+
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onSchliessen}>
       <Pressable
@@ -477,6 +608,12 @@ function SetDialog({
                 variante="rand"
                 disabled={arbeitet}
                 onPress={() => setAnsicht("duplizieren")}
+              />
+              <Knopf
+                titel="Teilen"
+                variante="rand"
+                disabled={arbeitet}
+                onPress={() => setAnsicht("teilen")}
               />
               <Knopf
                 titel="Löschen"
@@ -630,6 +767,80 @@ function SetDialog({
               </View>
             </View>
           ) : null}
+          {ansicht === "teilen" ? (
+            <View style={styles.formular}>
+              {teilenLaedt ? (
+                <Text style={[styles.hinweis, { color: farben.textMuted }]}>
+                  Status wird geladen…
+                </Text>
+              ) : (
+                <Text style={[styles.warnung, { color: farben.textSecondary }]}>
+                  {teilen?.aktiv
+                    ? "Teilen ist aktiv. Jeder mit dem Link kann das Set ansehen – zum Lernen wird es in ein eigenes Konto kopiert. Deine anderen Sets und dein Konto bleiben privat."
+                    : "Der Link ist öffentlich und schreibgeschützt: Andere sehen dieses Set und können es nach einer Anmeldung in ihr eigenes Konto kopieren. Deine anderen Sets und dein Konto bleiben privat."}
+                </Text>
+              )}
+
+              {teilen?.aktiv && link ? (
+                <Text
+                  selectable
+                  style={[
+                    styles.teilenLink,
+                    {
+                      color: farben.textPrimary,
+                      borderColor: farben.line,
+                      backgroundColor: farben.bgElevated2,
+                    },
+                  ]}
+                >
+                  {link}
+                </Text>
+              ) : null}
+
+              {teilenFehler ? (
+                <Text style={[styles.fehler, { color: farben.terracotta }]}>{teilenFehler}</Text>
+              ) : null}
+              {teilenHinweis ? (
+                <Text style={[styles.hinweis, { color: farben.gold }]}>{teilenHinweis}</Text>
+              ) : null}
+
+              <View style={styles.aktionen}>
+                {!teilenLaedt && !teilen?.aktiv ? (
+                  <Knopf
+                    titel={teilenArbeitet ? "Link wird erstellt…" : "Teilen aktivieren"}
+                    disabled={teilenArbeitet}
+                    onPress={() => void teilenAktivieren()}
+                  />
+                ) : null}
+                {!teilenLaedt && teilen?.aktiv ? (
+                  <Knopf
+                    titel="Link teilen"
+                    disabled={teilenArbeitet}
+                    onPress={() => void teileLink()}
+                  />
+                ) : null}
+                {!teilenLaedt && teilen?.aktiv ? (
+                  <Knopf
+                    titel={teilenArbeitet ? "Deaktiviere…" : "Teilen deaktivieren"}
+                    variante="rand-terrakotta"
+                    disabled={teilenArbeitet}
+                    onPress={() => void teilenDeaktivieren()}
+                  />
+                ) : null}
+                <Knopf
+                  titel="Zurück"
+                  variante="rand"
+                  disabled={teilenArbeitet}
+                  onPress={() => setAnsicht("start")}
+                />
+              </View>
+
+              <Text style={[styles.hinweis, { color: farben.textMuted }]}>
+                Beim Deaktivieren wird der Link ungültig. Sets, die andere bereits kopiert
+                haben, bleiben erhalten.
+              </Text>
+            </View>
+          ) : null}
         </Pressable>
       </Pressable>
     </Modal>
@@ -747,6 +958,15 @@ const styles = StyleSheet.create({
   sprachChipText: { fontFamily: SANS.medium, fontSize: 13 },
   warnung: { fontFamily: SANS.regular, fontSize: 14, lineHeight: 20 },
   hinweis: { fontFamily: SANS.regular, fontSize: 13, lineHeight: 18 },
+  teilenLink: {
+    fontFamily: MONO.regular,
+    fontSize: 13,
+    lineHeight: 18,
+    borderWidth: 1,
+    borderRadius: RADIUS.standard,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
   fehler: { fontFamily: SANS.medium, fontSize: 14 },
   knopfZeile: { flexDirection: "row", gap: ABSTAND.md, marginTop: ABSTAND.sm },
   knopfBreit: { flex: 1 },
