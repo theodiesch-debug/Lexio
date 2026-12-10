@@ -15,9 +15,11 @@ steht, ist verloren.
 
 ## Als Nächstes
 
-1. **C1 — Import-Flow prüfen.** Vorschau, Fehler pro Zeile, Duplikate gegen
-   die vorhandene Importseite messen; nur beheben, was wirklich fehlt.
-   Kein Produktentscheid nötig.
+1. **Groq-Modell reparieren.** `llama-3.3-70b-versatile` ist bei Groq nicht
+   mehr verfügbar (HTTP 404, live gemessen). Betroffen: Beispielsätze
+   (`/api/beispielsatz`) und Podcast-Skript (`/api/podcast/skript`). Die
+   Modellliste des Kontos liefert `openai/gpt-oss-20b` und `-120b`; kein
+   Produktentscheid nötig, nur der Austausch des Vorgabewerts.
 2. Danach ist aus dem 90-Tage-Vorschlag nur noch zu prüfen, ob die
    Restpunkte (F4, E-Reihe) ohne Entscheidung machbar sind.
 
@@ -31,6 +33,13 @@ steht, ist verloren.
 
 ## Zuletzt erledigt
 
+- 2026-12-10 — **C1 Import-Flow geprüft.** Vorschau (editierbare Zeilen),
+  Fehler pro Zeile und Duplikate (im Stapel und gegen das Set) funktionieren;
+  ein Duplikat blockiert den ganzen Stapel, die betroffene Zeile wird rot
+  markiert, nichts wird halb gespeichert. Gefunden und behoben: mehr als
+  100 Wörter wurden abgelehnt (`Maximal 100 Wortpaare pro Anfrage`), obwohl
+  die Oberfläche Wortlisten bis 500 kB annimmt. Grenze auf 500 angehoben,
+  live geprüft: 101 Wörter gespeichert, 360 px ohne Überlauf.
 - 2026-12-10 — **H1 Event-Tracking:** Migration 020 (Tabelle `ereignisse`,
   Trigger für Registrierung/Aktivierung, View `ereignis_uebersicht`),
   `POST /api/ereignisse`, Client-Melder, Funnel über `npm run funnel`.

@@ -16,8 +16,18 @@ const MAX_LAENGE = 200;
  */
 const MAX_SATZ = 300;
 
-/** Hoechstes Anzahl Paare pro Anfrage. */
-const MAX_PAARE = 100;
+/**
+ * Hoechstes Anzahl Paare pro Anfrage.
+ *
+ * 500, nicht 100: die Importseite nimmt Wortlisten bis 500 kB an, und ein
+ * Stapel mit 101 Zeilen ist kein Missbrauch. Mit 100 endete ein solcher
+ * Import in "Maximal 100 Wortpaare pro Anfrage" – die Zeilen standen noch
+ * da, aber speichern liess sich der Stapel erst, nachdem der Nutzer von
+ * Hand auf 100 gekuerzt hatte. Die Grenze richtet sich jetzt nach dem, was
+ * die Liste selbst fasst (siehe MAX_LISTE), nicht nach einer Zahl, die
+ * niemand in der Oberflaeche sieht.
+ */
+const MAX_PAARE = 500;
 
 /**
  * Hoechstes Anzahl Vokabeln in einer Liste (GET).
