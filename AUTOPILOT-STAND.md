@@ -11,6 +11,9 @@ steht, ist verloren.
   C5, D1, D2, H1, H3 erledigt.
 - **Phase 2** aus dem Plan (Inhalt und Import) ist abgeschlossen. Phase 3,
   4, 5, 6 ebenfalls. Phase 7 ist nachrangig.
+- **Phase 7** (App): software-seitig abgeschlossen; auf Wunsch des Nutzers
+  vom 2026-12-10 wird sie weitergebaut. Erster Schritt: B5-Marke
+  („Quäl-Wort") auf der Lernkarte der App.
 - `LEXIO-PLAN.md` und `OFFENE-PUNKTE.md` enthalten keinen offenen Punkt
   mehr, der ohne Entscheidung machbar wäre. Was bleibt, ist extern
   blockiert (SMTP/OAuth, `NEXT_PUBLIC_SITE_URL`, `USP_ZUGANG`).
@@ -18,27 +21,35 @@ steht, ist verloren.
 
 ## Als Nächstes
 
-Nichts ohne Entscheidung. Der Autopilot ist angehalten.
+Der Autopilot ist angehalten. Der Nutzer hat **Phase 7** als Richtung
+gewählt.
 
-Wartet auf eine Klärung:
+Nächste App-Lücken gegenüber dem Web (Auswahl ist eine Produktentscheidung):
 
-1. **Richtung:** Phase 7 (React Native) ausbauen, Migrations-Verlaufstabelle
-   nachrüsten, oder etwas anderes?
-2. Die „F4“ und „E-Reihe“ aus dem 90-Tage-Vorschlag stehen in keinem
-   Dokument im Repo — ohne den Vorschlag ist nicht bestimmbar, was gemeint
-   ist.
+1. **Export** in der App (Web: CSV/TSV über `lib/export.ts`). Braucht
+   Datei-/Teilen-Modul, also eine neue Abhängigkeit.
+2. **Podcast-Skript** in der App (Web: `/api/podcast/skript`).
+3. **Set teilen** in der App (Web: Freigabelink).
+4. **Geräteabnahme** weiter offen: kein `adb`-Gerät, kein Apple-Konto.
 
 ## Wartet auf eine Entscheidung des Nutzers
 
-- **Nächste Richtung** (siehe oben).
 - **„Plus“ im Designwunsch:** gemeint ist vermutlich der Knopf
   `/karteikarten-hinzufuegen`; unklar bleibt, wo genau das Plus hin soll.
 - **Podcast-Audio:** Groq-TTS (Lizenz/Modelllimits, kein natives Deutsch)
   — erst nach Entscheidung. Das Skript selbst läuft wieder.
 - **APK-Gerätetest:** kein Gerät per `adb` verbunden.
+- **„F4“ und „E-Reihe“** aus dem 90-Tage-Vorschlag stehen in keinem
+  Dokument im Repo — ohne den Vorschlag nicht bestimmbar.
 
 ## Zuletzt erledigt
 
+- 2026-12-10 — **Phase 7: Quäl-Wort-Marke in der App.** Die Lernkarte
+  zeigt jetzt wie im Web „Quäl-Wort“, sobald die Karte im Minus steht;
+  „Problemskarte“ (leech) bleibt die schärfere Marke. Regel in
+  `lexio-app/src/lib/kartenmarke.ts`, drei Tests. App-Gates: `tsc` sauber,
+  `expo lint` sauber, `npm test` 39/0. Web-Ziel bei 360 px ohne Überlauf
+  geladen; Geräteabnahme weiterhin ohne Hardware offen.
 - 2026-12-10 — **Groq-Modelle erneuert.** `llama-3.3-70b-versatile` ist bei
   Groq abgeschaltet (HTTP 404, live gemessen). Beispielsätze laufen jetzt
   über `openai/gpt-oss-20b`, Podcast-Skripte über `openai/gpt-oss-120b`

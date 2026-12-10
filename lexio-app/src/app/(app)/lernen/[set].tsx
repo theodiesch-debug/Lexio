@@ -38,6 +38,7 @@ import { useReduzierteBewegung } from "../../../design/bewegung";
 import { useDesign } from "../../../design/theme";
 import { ABSTAND, KARTEN_TINTE, MASS, RADIUS } from "../../../design/tokens";
 import { ApiFehler, holeJson, sendeJson } from "../../../lib/api";
+import { problemMarke } from "../../../lib/kartenmarke";
 import { rundenFortschritt } from "../../../lib/rundenfortschritt";
 import { rotiere } from "../../../lib/rundenrotation";
 import { supabase } from "../../../lib/supabase";
@@ -683,6 +684,7 @@ function Lernkarte({
 }) {
   const dreh = useMemo(() => new Animated.Value(0), []);
   const reduziert = useReduzierteBewegung();
+  const marke = problemMarke(karte);
 
   useEffect(() => {
     Animated.timing(dreh, {
@@ -708,7 +710,14 @@ function Lernkarte({
       >
         <Kartenraster />
         <StufenPunkte stufe={karte.stufe} />
-        {karte.leech ? <ProblemPille /> : null}
+        {/*
+         * Wie im Web: eine Karte mit mindestens einem Fehler ist ein
+         * Quael-Wort, auch mitten in einer normalen Runde. Bisher stand die
+         * Marke nur an Problemskarten (leech) – den Unterschied sah man erst
+         * am Rundenende, ohne Bezug zur Karte. Die Regel selbst steht in
+         * `src/lib/kartenmarke.ts` und ist dort getestet.
+         */}
+        {marke ? <ProblemPille text={marke} /> : null}
         <Text style={[styles.karteLabel, { color: TINTE_SOFT }]}>Frage</Text>
         <Text style={[styles.karteText, { color: TINTE }]}>{karte.frage}</Text>
         <Text style={[styles.karteTipp, { color: TINTE_SOFT }]}>Tippen zum Aufdecken</Text>
@@ -785,11 +794,11 @@ function StufenPunkte({ stufe }: { stufe: number }) {
   );
 }
 
-/** Die Problemkarten-Pille oben links (nur Rückseite, wenn leech). */
-function ProblemPille() {
+/** Die Problemkarten-Pille oben links (Rückseite bei leech, sonst Quäl-Wort). */
+function ProblemPille({ text = "Problemskarte" }: { text?: string }) {
   return (
     <View style={styles.problemPille} pointerEvents="none">
-      <Text style={styles.problemText}>Problemskarte</Text>
+      <Text style={styles.problemText}>{text}</Text>
     </View>
   );
 }
