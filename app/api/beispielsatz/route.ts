@@ -20,11 +20,11 @@ const MAX_LAENGE = 200;
  *      Schluessel ist das Begriffspaar. Spart die KI-Aufrufe und haelt das
  *      Gratis-Kontingent einer Spende an den Provider frei.
  *
- *   3. KOSTENLOSE KI    – Groq, llama-3.3-70b (Gratis-Tier, kein Konto mit
- *      Kartendaten noetig). Fuer alles, was der Korpus und der Cache nicht
- *      kennen – andere Sprachen, unueblich Woerter. Der Schluessel steht in
- *      `.env` als GROQ_API_KEY. Ist er nicht gesetzt, antwortet die Route
- *      weiterhin sauber, nur ohne KI-Stueck (quelle = "keine").
+ *   3. KOSTENLOSE KI    – Groq, openai/gpt-oss-20b (Gratis-Tier, kein Konto
+ *      mit Kartendaten noetig). Fuer alles, was der Korpus und der Cache
+ *      nicht kennen – andere Sprachen, unuebliche Woerter. Der Schluessel
+ *      steht in `.env` als GROQ_API_KEY. Ist er nicht gesetzt, antwortet die
+ *      Route weiterhin sauber, nur ohne KI-Stueck (quelle = "keine").
  *
 * Sprachsicherheit
  * ----------------
@@ -127,7 +127,7 @@ function sprachName(code: string | null | undefined): string {
 }
 
 /**
- * Gespraech mit der kostenlosen KI (Groq, llama-3.3-70b). Liefert
+ * Gespraech mit der kostenlosen KI (Groq, openai/gpt-oss-20b). Liefert
  * { satz, uebersetzung } oder null, wenn nichts Brauchbares zurueckkommt.
  *
  * `lernwort` ist das Wort, das im Satz vorkommen soll – also das Wort der
@@ -170,7 +170,7 @@ async function frageKi(
       },
       body: JSON.stringify({
         model:
-          process.env.GROQ_MODEL ?? "llama-3.3-70b-versatile",
+          process.env.GROQ_MODEL ?? "openai/gpt-oss-20b",
         messages: [
           { role: "system", content: system },
           { role: "user", content: prompt },

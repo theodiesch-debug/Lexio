@@ -103,13 +103,21 @@ export async function POST(request: Request) {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        model: process.env.GROQ_MODEL ?? "llama-3.3-70b-versatile",
+        model: process.env.GROQ_MODEL ?? "openai/gpt-oss-120b",
         messages: [
           { role: "system", content: prompt.system },
           { role: "user", content: prompt.user },
         ],
         temperature: 0.5,
-        max_tokens: 900,
+        /*
+         * 2000 statt 900: gpt-oss-120b denkt vor der Antwort, und diese
+         * Denk-Tokens zaehlen gegen `max_tokens`. Mit 900 blieb fuer das
+         * JSON nichts uebrig – Groq antwortete mit 400 (json_validate_failed,
+         * failed_generation leer). `reasoning_effort: low` haelt die
+         * Denkphase kurz, damit das Skript nicht am Limit haengt.
+         */
+        max_tokens: 2000,
+        reasoning_effort: "low",
         response_format: { type: "json_object" },
       }),
       signal: steuerung.signal,
