@@ -7,31 +7,44 @@ steht, ist verloren.
 
 ## Position
 
-- **Phase 1 (Fundament)** aus dem 90-Tage-Vorschlag: A1, A2, A4, B5, C5,
-  D1, D2, H3, **H1** erledigt.
+- **Phase 1 (Fundament)** aus dem 90-Tage-Vorschlag: A1, A2, A4, B5, C1,
+  C5, D1, D2, H1, H3 erledigt.
 - **Phase 2** aus dem Plan (Inhalt und Import) ist abgeschlossen. Phase 3,
   4, 5, 6 ebenfalls. Phase 7 ist nachrangig.
+- `LEXIO-PLAN.md` und `OFFENE-PUNKTE.md` enthalten keinen offenen Punkt
+  mehr, der ohne Entscheidung machbar wäre. Was bleibt, ist extern
+  blockiert (SMTP/OAuth, `NEXT_PUBLIC_SITE_URL`, `USP_ZUGANG`).
 - Letzter Stand im Repo: siehe `git log --oneline -5`.
 
 ## Als Nächstes
 
-1. **Groq-Modell reparieren.** `llama-3.3-70b-versatile` ist bei Groq nicht
-   mehr verfügbar (HTTP 404, live gemessen). Betroffen: Beispielsätze
-   (`/api/beispielsatz`) und Podcast-Skript (`/api/podcast/skript`). Die
-   Modellliste des Kontos liefert `openai/gpt-oss-20b` und `-120b`; kein
-   Produktentscheid nötig, nur der Austausch des Vorgabewerts.
-2. Danach ist aus dem 90-Tage-Vorschlag nur noch zu prüfen, ob die
-   Restpunkte (F4, E-Reihe) ohne Entscheidung machbar sind.
+Nichts ohne Entscheidung. Der Autopilot ist angehalten.
+
+Wartet auf eine Klärung:
+
+1. **Richtung:** Phase 7 (React Native) ausbauen, Migrations-Verlaufstabelle
+   nachrüsten, oder etwas anderes?
+2. Die „F4“ und „E-Reihe“ aus dem 90-Tage-Vorschlag stehen in keinem
+   Dokument im Repo — ohne den Vorschlag ist nicht bestimmbar, was gemeint
+   ist.
 
 ## Wartet auf eine Entscheidung des Nutzers
 
+- **Nächste Richtung** (siehe oben).
 - **„Plus“ im Designwunsch:** gemeint ist vermutlich der Knopf
   `/karteikarten-hinzufuegen`; unklar bleibt, wo genau das Plus hin soll.
 - **Podcast-Audio:** Groq-TTS (Lizenz/Modelllimits, kein natives Deutsch)
-  — erst nach Entscheidung.
+  — erst nach Entscheidung. Das Skript selbst läuft wieder.
 - **APK-Gerätetest:** kein Gerät per `adb` verbunden.
 
 ## Zuletzt erledigt
+
+- 2026-12-10 — **Groq-Modelle erneuert.** `llama-3.3-70b-versatile` ist bei
+  Groq abgeschaltet (HTTP 404, live gemessen). Beispielsätze laufen jetzt
+  über `openai/gpt-oss-20b`, Podcast-Skripte über `openai/gpt-oss-120b`
+  (2000 Tokens + `reasoning_effort: low`, sonst bleibt nach der Denkphase
+  kein JSON übrig). Live geprüft: Beispielsatz `quelle = ki`, Podcast liefert
+  Titel und Skript; auf Vercel nach dem Push beides mit Inhalt bestätigt.
 
 - 2026-12-10 — **C1 Import-Flow geprüft.** Vorschau (editierbare Zeilen),
   Fehler pro Zeile und Duplikate (im Stapel und gegen das Set) funktionieren;
