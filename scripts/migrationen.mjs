@@ -367,4 +367,23 @@ export const PRUEFUNGEN = [
                      where n.nspname='public' and p.proname='set_teilen_aktivieren')
           ) as da`,
   },
+  {
+    datei: "020-ereignisse.sql",
+    merkmal:
+      "Ereignis-Tabelle samt Einmal-Index und beiden Triggern (Registrierung, " +
+      "Aktivierung) – ohne sie zählt das Tracking gar nichts oder doppelt",
+    sql: `select (
+            exists (select 1 from information_schema.tables
+                     where table_schema='public' and table_name='ereignisse')
+        and exists (select 1 from pg_indexes
+                     where schemaname='public'
+                       and indexname='ereignisse_einmalig_idx')
+        and exists (select 1 from pg_trigger
+                     where tgname='on_auth_user_ereignis')
+        and exists (select 1 from pg_trigger
+                     where tgname='on_karten_fortschritt_aktivierung')
+        and exists (select 1 from information_schema.views
+                     where table_schema='public' and table_name='ereignis_uebersicht')
+          ) as da`,
+  },
 ];

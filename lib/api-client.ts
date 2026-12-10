@@ -9,6 +9,23 @@
  */
 
 import { vergissAnmeldung } from "./geraet";
+import { meldeEreignis } from "./ereignisse";
+
+/**
+ * Serverfehler einmal je Meldung und Sitzung zaehlen.
+ *
+ * Ohne diese Sperre schreibt jede fehlgeschlagene Anfrage eine Zeile – bei
+ * einer ausgefallenen Supabase waeren das schnell Dutzende pro Seite, und
+ * die Zahl wuerde die Lage dramatisieren statt sie zu beschreiben.
+ */
+const gemeldeteFehler = new Set<string>();
+
+function meldeServerfehler(fehler: ApiFehler): void {
+    const kennung = `${fehler.status}:${fehler.message}`;
+    if (gemeldeteFehler.has(kennung)) return;
+    gemeldeteFehler.add(kennung);
+    meldeEreignis("fehler");
+}
 
 export class ApiFehler extends Error {
     readonly status: number;
@@ -99,6 +116,11 @@ export async function holeJson<T>(url: string, abfall?: T, init?: RequestInit): 
             antwort.status,
             koerper.felder ?? {},
         );
+
+        // 5xx ist ein Serverproblem, kein Bedienfehler – das ist die Zahl,
+        // die im Betrieb etwas aussagt. 4xx (falsche Eingabe, fehlende
+        // Berechtigung) wird nicht als Stoerung gezaehlt.
+        if (antwort.status >= 500) meldeServerfehler(fehler);
 
         /*
          * 503 wird IMMER geworfen, auch wenn ein `abfall` uebergeben wurde.

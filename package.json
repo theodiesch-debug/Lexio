@@ -18,7 +18,8 @@
     "wortlisten:importieren": "node scripts/wortlisten-importieren.mjs",
     "beispielsatz:korpus": "node scripts/beispielsatz-korpus.mjs",
     "mails:setzen": "node scripts/mails-setzen.mjs",
-    "freigabe": "npm run lint && npm test && npm run build"
+    "freigabe": "npm run lint && npm test && npm run build",
+    "funnel": "node --env-file=.env scripts/ereignis-funnel.mjs"
   },
   "dependencies": {
     "@fortawesome/fontawesome-free": "^7.3.1",

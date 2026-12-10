@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { BEWERTUNGEN, type Bewertung, intervallVorschau } from "@/lib/lernlogik";
+import { meldeEreignis } from "@/lib/ereignisse";
 import { schwerChance } from "@/lib/reihenfolge";
 import { nachHinten } from "@/lib/rundenrotation";
 import { farbeVonSprache, nameVonSprache } from "@/lib/sprachen";
@@ -466,6 +467,21 @@ export default function LernenSeite({
             xp: BEWERTUNGEN.reduce((summe, b) => summe + bilanz[b.id] * b.xp, 0),
         };
     }, [bilanz]);
+
+    /*
+     * "Lernrunde" zaehlt, wenn eine Runde wirklich zu Ende gegangen ist –
+     * nicht beim Öffnen der Seite. Eine Runde, die man nach zwei Karten
+     * verlässt, ist keine abgeschlossene Runde und würde die Zahl schönen.
+     * Der Ref verhindert, dass ein erneuter Render dieselbe Runde doppelt
+     * meldet.
+     */
+    const rundeGemeldet = useRef<number | null>(null);
+    useEffect(() => {
+        if (!fertig || sitzung.beantwortet === 0) return;
+        if (rundeGemeldet.current === runde) return;
+        rundeGemeldet.current = runde;
+        meldeEreignis("lernrunde");
+    }, [fertig, runde, sitzung.beantwortet]);
 
     const bewerten = useCallback(
         async (bewertung: Bewertung) => {

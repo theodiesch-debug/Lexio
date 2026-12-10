@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { farbeVonSprache, type Sprache, type SpracheInfo } from "@/lib/sprachen";
 import { holeJson, sendeJson, ApiFehler } from "@/lib/api-client";
+import { meldeEreignis } from "@/lib/ereignisse";
 import { textblockEinlesen, type EinzelErgebnis } from "@/lib/einzelimport";
 import {
     dateiEinlesen,
@@ -931,6 +932,7 @@ export default function VokabelnHinzufuegenSeite() {
             }
             setZaehler((z) => z + gefuelltePaare.length);
             setFertig({ name, slug, anzahl: gefuelltePaare.length });
+            meldeEreignis("import");
             setAuswahl(slug);
 
             /*

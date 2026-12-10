@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { holeJson, ApiFehler } from "@/lib/api-client";
+import { meldeEreignis } from "@/lib/ereignisse";
 import { IconBearbeiten, IconFlamme, IconHaken, IconLoeschen } from "@/components/icone";
 import styles from "./wortschatz.module.css";
 
@@ -173,6 +174,7 @@ export default function VokabelnSeite({ setSlug }: { setSlug: string }) {
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
+      meldeEreignis("export");
     } catch (e) {
       setExportFehler(
         e instanceof Error ? e.message : "Die Datei konnte nicht erstellt werden.",
@@ -207,6 +209,7 @@ export default function VokabelnSeite({ setSlug }: { setSlug: string }) {
         audioVerfuegbar: Boolean(body.audioVerfuegbar),
         audioHinweis: body.audioHinweis ?? "",
       });
+      meldeEreignis("podcast");
     } catch (e) {
       setPodcastFehler(e instanceof Error ? e.message : "Der Podcast konnte nicht erzeugt werden.");
     } finally {
