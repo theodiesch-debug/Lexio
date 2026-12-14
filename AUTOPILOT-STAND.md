@@ -26,13 +26,10 @@ gewählt.
 
 Nächste App-Lücken gegenüber dem Web (Auswahl ist eine Produktentscheidung):
 
-1. **Podcast-Skript** in der App (Web: `/api/podcast/skript`). Ohne neue
-   Abhängigkeit machbar – der Endpunkt liefert JSON, das die App anzeigen
-   kann.
-2. **Export** in der App (Web: CSV/TSV über `lib/export.ts`). Braucht
+1. **Export** in der App (Web: CSV/TSV über `lib/export.ts`). Braucht
    Datei-/Teilen-Modul, also eine neue Abhängigkeit (`expo-file-system` /
    `expo-sharing`) – Entscheidung nötig.
-3. **Geräteabnahme** weiter offen: kein `adb`-Gerät, kein Apple-Konto.
+2. **Geräteabnahme** weiter offen: kein `adb`-Gerät, kein Apple-Konto.
 
 ## Wartet auf eine Entscheidung des Nutzers
 
@@ -46,6 +43,13 @@ Nächste App-Lücken gegenüber dem Web (Auswahl ist eine Produktentscheidung):
 
 ## Zuletzt erledigt
 
+- 2026-12-14 — **Phase 7: Lern-Podcast in der App.** Der Set-Dialog kann
+  ein Lern-Podcast-Skript erzeugen (bestehender Endpunkt
+  `/api/podcast/skript`), anzeigen und teilen/kopieren. Kein neuer
+  Endpunkt, keine neue Abhängigkeit; Audio bleibt bewusst aus. Das
+  Ereignis `podcast` wird erst nach Erfolg gemeldet. Geprüft: `tsc`,
+  `expo lint`, 42/0 Tests, Expo-Web bei 360 px und 1280 px ohne
+  Überlauf, `npm run freigabe` grün. Release-APK neu gebaut (14. Dez 2026).
 - 2026-12-10 — **Phase 7: Set teilen in der App.** Der Set-Dialog hat
   „Teilen“ als vierte Aktion (nur bei eigenen Sets): Status laden, Link
   anlegen, Link teilen (System-Teilen, im Browser Zwischenablage), Link
