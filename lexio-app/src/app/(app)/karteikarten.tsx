@@ -365,7 +365,7 @@ function Zahl({ label, wert, gold }: { label: string; wert: string; gold?: boole
   );
 }
 
-type Ansicht = "start" | "bearbeiten" | "loeschen" | "duplizieren" | "teilen";
+type Ansicht = "start" | "bearbeiten" | "loeschen" | "duplizieren" | "teilen" | "podcast";
 
 function SetDialog({
   set,
@@ -399,6 +399,24 @@ function SetDialog({
   const [teilenArbeitet, setTeilenArbeitet] = useState(false);
   const [teilenFehler, setTeilenFehler] = useState<string | null>(null);
   const [teilenHinweis, setTeilenHinweis] = useState<string | null>(null);
+
+  /*
+   * Podcast-Skript: im Web auf der Vokabel-Detailseite eines Sets. Die App
+   * hat keine Set-Detailseite, aber denselben Set-Dialog – deshalb wohnt die
+   * Funktion hier, direkt neben Teilen. Kein neuer Endpunkt, keine neue
+   * Abhaengigkeit: nur Text anzeigen und teilen.
+   */
+  const [podcastGrundsprache, setPodcastGrundsprache] = useState("Deutsch");
+  const [podcastLaeuft, setPodcastLaeuft] = useState(false);
+  const [podcastFehler, setPodcastFehler] = useState<string | null>(null);
+  const [podcastHinweis, setPodcastHinweis] = useState<string | null>(null);
+  const [podcast, setPodcast] = useState<{
+    titel: string;
+    skript: string;
+    grundsprache: string;
+    kartenAnzahl: number;
+    audioHinweis: string;
+  } | null>(null);
 
   const brauchtSprachListe = eigen && ansicht === "bearbeiten";
 
@@ -578,6 +596,79 @@ function SetDialog({
     setTeilenHinweis("Der Link steht oben – markiere ihn und kopiere ihn von Hand.");
   }
 
+  async function podcastErzeugen() {
+    const grundsprache = podcastGrundsprache.trim() || "Deutsch";
+    setPodcastLaeuft(true);
+    setPodcastFehler(null);
+    setPodcastHinweis(null);
+    try {
+      const antwort = await holeJson<{
+        titel?: string;
+        skript?: string;
+        grundsprache?: string;
+        kartenAnzahl?: number;
+        audioHinweis?: string;
+      }>(`/api/podcast/skript`, undefined, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ setSlug: set.id, grundsprache }),
+      });
+      const skript = typeof antwort.skript === "string" ? antwort.skript.trim() : "";
+      if (!skript) throw new Error("Podcast-Skript war leer.");
+      setPodcast({
+        titel:
+          typeof antwort.titel === "string" && antwort.titel.trim()
+            ? antwort.titel.trim()
+            : `Lern-Podcast: ${set.name}`,
+        skript,
+        grundsprache:
+          typeof antwort.grundsprache === "string" && antwort.grundsprache.trim()
+            ? antwort.grundsprache.trim()
+            : grundsprache,
+        kartenAnzahl:
+          typeof antwort.kartenAnzahl === "number" ? antwort.kartenAnzahl : set.kartenGesamt,
+        audioHinweis:
+          typeof antwort.audioHinweis === "string" ? antwort.audioHinweis : "",
+      });
+      // Wie im Web: erst nach Erfolg melden. Tracking darf die Nutzung nicht
+      // blockieren, deshalb ohne await und ohne Fehlermeldung.
+      void holeJson("/api/ereignisse", undefined, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: "podcast" }),
+      }).catch(() => undefined);
+    } catch (f) {
+      setPodcastFehler(
+        f instanceof Error ? f.message : "Der Podcast konnte nicht erzeugt werden.",
+      );
+    } finally {
+      setPodcastLaeuft(false);
+    }
+  }
+
+  async function podcastTeilen() {
+    if (!podcast) return;
+    const text = `${podcast.titel}\n\n${podcast.skript}`;
+    setPodcastHinweis(null);
+    try {
+      await Share.share({ message: text, title: podcast.titel });
+      setPodcastHinweis("Skript geteilt.");
+      return;
+    } catch {
+      // Weiter mit Zwischenablage.
+    }
+    if (Platform.OS === "web" && typeof navigator !== "undefined" && navigator.clipboard) {
+      try {
+        await navigator.clipboard.writeText(text);
+        setPodcastHinweis("Skript kopiert.");
+        return;
+      } catch {
+        // Kein Zugriff auf die Zwischenablage.
+      }
+    }
+    setPodcastHinweis("Der Text steht oben – markiere ihn und kopiere ihn von Hand.");
+  }
+
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onSchliessen}>
       <Pressable
@@ -615,6 +706,14 @@ function SetDialog({
                 disabled={arbeitet}
                 onPress={() => setAnsicht("teilen")}
               />
+              {set.kartenGesamt > 0 ? (
+                <Knopf
+                  titel="Lern-Podcast"
+                  variante="rand"
+                  disabled={arbeitet}
+                  onPress={() => setAnsicht("podcast")}
+                />
+              ) : null}
               <Knopf
                 titel="Löschen"
                 variante="rand-terrakotta"
@@ -841,6 +940,83 @@ function SetDialog({
               </Text>
             </View>
           ) : null}
+
+          {ansicht === "podcast" ? (
+            <ScrollView style={styles.podcastScroll} contentContainerStyle={styles.formular}>
+              <Text style={[styles.warnung, { color: farben.textSecondary }]}>
+                Erzeugt ein kurzes Lern-Skript zu diesem Set (bis zu 12 Vokabeln). Audio gibt es noch
+                nicht – du kannst den Text teilen oder kopieren.
+              </Text>
+
+              <Text style={[styles.beschriftung, { color: farben.textSecondary }]}>
+                Grundsprache
+              </Text>
+              <Feld
+                value={podcastGrundsprache}
+                onChangeText={setPodcastGrundsprache}
+                placeholder="z. B. Deutsch"
+                maxLength={40}
+                editable={!podcastLaeuft}
+              />
+
+              {podcastFehler ? (
+                <Text style={[styles.fehler, { color: farben.terracotta }]}>{podcastFehler}</Text>
+              ) : null}
+              {podcastHinweis ? (
+                <Text style={[styles.hinweis, { color: farben.gold }]}>{podcastHinweis}</Text>
+              ) : null}
+
+              <View style={styles.aktionen}>
+                <Knopf
+                  titel={podcastLaeuft ? "Skript wird erzeugt…" : "Skript erzeugen"}
+                  disabled={podcastLaeuft}
+                  onPress={() => void podcastErzeugen()}
+                />
+                {podcast ? (
+                  <Knopf
+                    titel="Skript teilen"
+                    variante="rand"
+                    disabled={podcastLaeuft}
+                    onPress={() => void podcastTeilen()}
+                  />
+                ) : null}
+                <Knopf
+                  titel="Zurück"
+                  variante="rand"
+                  disabled={podcastLaeuft}
+                  onPress={() => {
+                    setPodcastFehler(null);
+                    setPodcastHinweis(null);
+                    setAnsicht("start");
+                  }}
+                />
+              </View>
+
+              {podcast ? (
+                <View
+                  style={[
+                    styles.podcastKarte,
+                    { borderColor: farben.line, backgroundColor: farben.bgElevated2 },
+                  ]}
+                >
+                  <Text style={[styles.podcastTitel, { color: farben.textPrimary }]}>
+                    {podcast.titel}
+                  </Text>
+                  <Text style={[styles.podcastMeta, { color: farben.textMuted }]}>
+                    {podcast.kartenAnzahl} Vokabeln · Grundsprache {podcast.grundsprache}
+                  </Text>
+                  <Text selectable style={[styles.podcastText, { color: farben.textSecondary }]}>
+                    {podcast.skript}
+                  </Text>
+                  {podcast.audioHinweis ? (
+                    <Text style={[styles.hinweis, { color: farben.textMuted }]}>
+                      {podcast.audioHinweis}
+                    </Text>
+                  ) : null}
+                </View>
+              ) : null}
+            </ScrollView>
+          ) : null}
         </Pressable>
       </Pressable>
     </Modal>
@@ -967,6 +1143,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 10,
   },
+  podcastScroll: { maxHeight: 420 },
+  podcastKarte: {
+    borderWidth: 1,
+    borderRadius: RADIUS.standard,
+    padding: ABSTAND.md,
+    gap: ABSTAND.sm,
+  },
+  podcastTitel: { fontFamily: SERIF.bold, fontSize: 20, lineHeight: 26 },
+  podcastMeta: { fontFamily: MONO.regular, fontSize: 11, letterSpacing: 0.4 },
+  podcastText: { fontFamily: SANS.regular, fontSize: 14, lineHeight: 22 },
   fehler: { fontFamily: SANS.medium, fontSize: 14 },
   knopfZeile: { flexDirection: "row", gap: ABSTAND.md, marginTop: ABSTAND.sm },
   knopfBreit: { flex: 1 },
