@@ -136,7 +136,7 @@ export default async function Startseite() {
 
       <main id="inhalt" className={styles.main} tabIndex={-1}>
         <section className={styles.held}>
-          <h1>Vokabeln lernen, das hängen bleibt.</h1>
+          <h1>Vokabeln, die hängen bleiben.</h1>
           <p className={styles.vorspann}>
             Lexio ist ein Vokabeltrainer für Deutsch und Englisch. Die Karte zeigt
             den deutschen Begriff, auf der Rückseite das englische Wort mit einem
