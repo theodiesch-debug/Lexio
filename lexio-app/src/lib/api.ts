@@ -114,6 +114,49 @@ export async function sendeJson<T>(
   );
 }
 
+/**
+ * Holt eine Textdatei von der Web-API (z. B. CSV/TSV-Export).
+ *
+ * Kein JSON-Parse, aber dieselbe Anmelde- und Fehlerbehandlung wie
+ * `holeJson`: ein 401 fuehrt zur Anmeldung, ein Fehler wirft einen
+ * ApiFehler mit der Servermeldung. Den Dateinamen nehmen wir aus dem
+ * Content-Disposition-Header, wenn die Route einen mitschickt.
+ */
+export async function holeText(weg: string): Promise<{ text: string; dateiname: string | null }> {
+  const url = `${apiBasisUrl()}${weg}`;
+  let antwort: Response;
+
+  try {
+    antwort = await fetch(url, {
+      cache: "no-store",
+      headers: { ...(await authHeader()) },
+    });
+  } catch {
+    throw new ApiFehler("Keine Verbindung zum Server.", 0);
+  }
+
+  if (antwort.status === 401) {
+    await supabase.auth.signOut();
+    router.replace("/anmelden");
+    throw new ApiFehler("Nicht angemeldet.", 401);
+  }
+
+  const text = await antwort.text();
+  if (!antwort.ok) {
+    try {
+      const daten = JSON.parse(text) as unknown;
+      throw fehlerAusKoerper(antwort.status, daten);
+    } catch (fehler) {
+      if (fehler instanceof ApiFehler) throw fehler;
+      throw new ApiFehler("Unerwartete Antwort vom Server.", antwort.status);
+    }
+  }
+
+  const dateiname =
+    antwort.headers.get("Content-Disposition")?.match(/filename="([^"]+)"/)?.[1] ?? null;
+  return { text, dateiname };
+}
+
 async function authHeader(): Promise<{ Authorization?: string }> {
   const {
     data: { session },

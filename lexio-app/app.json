@@ -50,7 +50,8 @@
           "cameraPermission": "Lexio braucht die Kamera, um Vokabeln zu fotografieren.",
           "microphonePermission": false
         }
-      ]
+      ],
+      "expo-sharing"
     ],
     "experiments": {
       "typedRoutes": true,

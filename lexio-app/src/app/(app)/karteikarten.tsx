@@ -29,6 +29,8 @@ import {
   Text,
   View,
 } from "react-native";
+import { File, Paths } from "expo-file-system";
+import * as Sharing from "expo-sharing";
 
 import { Feld } from "@/components/feld";
 import { Karte } from "@/components/karte";
@@ -38,7 +40,7 @@ import { Skelett } from "@/components/zustand";
 import { CAVEAT, MONO, SANS, SERIF } from "@/design/schrift";
 import { useDesign } from "@/design/theme";
 import { ABSTAND, MASS, RADIUS } from "@/design/tokens";
-import { holeJson } from "@/lib/api";
+import { holeJson, holeText } from "@/lib/api";
 import { listeAusCache, listeCachen } from "@/lib/offline";
 import { teilenLink } from "@/lib/teilen";
 import { apiBasisUrl } from "@/lib/umgebung";
@@ -365,7 +367,7 @@ function Zahl({ label, wert, gold }: { label: string; wert: string; gold?: boole
   );
 }
 
-type Ansicht = "start" | "bearbeiten" | "loeschen" | "duplizieren" | "teilen" | "podcast";
+type Ansicht = "start" | "bearbeiten" | "loeschen" | "duplizieren" | "teilen" | "podcast" | "export";
 
 function SetDialog({
   set,
@@ -417,6 +419,9 @@ function SetDialog({
     kartenAnzahl: number;
     audioHinweis: string;
   } | null>(null);
+
+  const [exportLaeuft, setExportLaeuft] = useState<"csv" | "tsv" | null>(null);
+  const [exportFehler, setExportFehler] = useState<string | null>(null);
 
   const brauchtSprachListe = eigen && ansicht === "bearbeiten";
 
@@ -669,6 +674,56 @@ function SetDialog({
     setPodcastHinweis("Der Text steht oben – markiere ihn und kopiere ihn von Hand.");
   }
 
+  async function exportieren(format: "csv" | "tsv") {
+    setExportFehler(null);
+    setExportLaeuft(format);
+    try {
+      const { text, dateiname } = await holeText(
+        `/api/sets/${encodeURIComponent(set.id)}/export?format=${format}`,
+      );
+      const name = dateiname ?? `${set.id}.${format}`;
+
+      if (Platform.OS === "web") {
+        // Im Browser gibt es kein Dateisystem wie auf dem Geraet: Blob + Link
+        // loest den Download aus, ohne neue Abhaengigkeit.
+        const blob = new Blob([text], {
+          type: format === "csv" ? "text/csv;charset=utf-8" : "text/tab-separated-values;charset=utf-8",
+        });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = name;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      } else {
+        // Nativ: in den Cache schreiben und ueber das System-Teilen anbieten
+        // (Speichern unter / an eine andere App senden).
+        const ziel = new File(Paths.cache, name);
+        ziel.create({ intermediates: true, overwrite: true });
+        ziel.write(text);
+        const verfuegbar = await Sharing.isAvailableAsync();
+        if (!verfuegbar) throw new Error("Teilen ist auf diesem Geraet nicht verfuegbar.");
+        await Sharing.shareAsync(ziel.uri, {
+          mimeType: format === "csv" ? "text/csv" : "text/tab-separated-values",
+          dialogTitle: `${set.name} exportieren`,
+          UTI: format === "csv" ? "public.comma-separated-values-text" : "public.tab-separated-values-text",
+        });
+      }
+
+      void holeJson("/api/ereignisse", undefined, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: "export" }),
+      }).catch(() => undefined);
+    } catch (f) {
+      setExportFehler(f instanceof Error ? f.message : "Der Export ist fehlgeschlagen.");
+    } finally {
+      setExportLaeuft(null);
+    }
+  }
+
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onSchliessen}>
       <Pressable
@@ -712,6 +767,14 @@ function SetDialog({
                   variante="rand"
                   disabled={arbeitet}
                   onPress={() => setAnsicht("podcast")}
+                />
+              ) : null}
+              {set.kartenGesamt > 0 ? (
+                <Knopf
+                  titel="Exportieren"
+                  variante="rand"
+                  disabled={arbeitet}
+                  onPress={() => setAnsicht("export")}
                 />
               ) : null}
               <Knopf
@@ -1016,6 +1079,42 @@ function SetDialog({
                 </View>
               ) : null}
             </ScrollView>
+          ) : null}
+
+          {ansicht === "export" ? (
+            <View style={styles.formular}>
+              <Text style={[styles.warnung, { color: farben.textSecondary }]}>
+                Exportiert alle {set.kartenGesamt} {set.kartenGesamt === 1 ? "Karte" : "Karten"} als
+                Datei. CSV passt zu Excel, TSV zu Anki oder Quizlet.
+              </Text>
+
+              {exportFehler ? (
+                <Text style={[styles.fehler, { color: farben.terracotta }]}>{exportFehler}</Text>
+              ) : null}
+
+              <View style={styles.aktionen}>
+                <Knopf
+                  titel={exportLaeuft === "csv" ? "CSV wird erstellt…" : "Als CSV exportieren"}
+                  disabled={exportLaeuft !== null}
+                  onPress={() => void exportieren("csv")}
+                />
+                <Knopf
+                  titel={exportLaeuft === "tsv" ? "TSV wird erstellt…" : "Als TSV exportieren"}
+                  variante="rand"
+                  disabled={exportLaeuft !== null}
+                  onPress={() => void exportieren("tsv")}
+                />
+                <Knopf
+                  titel="Zurück"
+                  variante="rand"
+                  disabled={exportLaeuft !== null}
+                  onPress={() => {
+                    setExportFehler(null);
+                    setAnsicht("start");
+                  }}
+                />
+              </View>
+            </View>
           ) : null}
         </Pressable>
       </Pressable>
