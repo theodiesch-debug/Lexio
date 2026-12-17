@@ -26,10 +26,8 @@ gewählt.
 
 Nächste App-Lücken gegenüber dem Web (Auswahl ist eine Produktentscheidung):
 
-1. **Export** in der App (Web: CSV/TSV über `lib/export.ts`). Braucht
-   Datei-/Teilen-Modul, also eine neue Abhängigkeit (`expo-file-system` /
-   `expo-sharing`) – Entscheidung nötig.
-2. **Geräteabnahme** weiter offen: kein `adb`-Gerät, kein Apple-Konto.
+1. **Geräteabnahme** weiter offen: kein `adb`-Gerät, kein Apple-Konto. Web
+   und App sind funktional gleichauf (Lernen, Teilen, Podcast, Export).
 
 ## Wartet auf eine Entscheidung des Nutzers
 
@@ -43,6 +41,15 @@ Nächste App-Lücken gegenüber dem Web (Auswahl ist eine Produktentscheidung):
 
 ## Zuletzt erledigt
 
+- 2026-12-17 — **Phase 7: Export in der App.** Der Set-Dialog exportiert ein
+  Set als CSV (Excel) oder TSV (Anki/Quizlet) über den bestehenden
+  `/api/sets/[slug]/export`. Nativ wird die Datei in den Cache geschrieben
+  und per System-Teilen angeboten (`expo-file-system` + `expo-sharing`);
+  im Web als normaler Download. Ereignis `export` erst nach Erfolg.
+  Geprüft: `tsc`, `expo lint`, 42/0 Tests; Expo-Web 360/1280 px ohne
+  Überlauf, CSV-Download funktioniert; Export-Route liefert CSV/TSV
+  korrekt (Bearer-Token); `npm run freigabe` grün (297/0). Release-APK
+  neu gebaut (17. Dez 2026).
 - 2026-12-14 — **Phase 7: Lern-Podcast in der App.** Der Set-Dialog kann
   ein Lern-Podcast-Skript erzeugen (bestehender Endpunkt
   `/api/podcast/skript`), anzeigen und teilen/kopieren. Kein neuer
